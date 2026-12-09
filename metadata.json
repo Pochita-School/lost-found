@@ -1,0 +1,6 @@
+{
+  "name": "학교 분실물 찾아주기",
+  "description": "강의실 분실물 등록·목록 조회 및 보관 기한 판정기 웹 앱",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

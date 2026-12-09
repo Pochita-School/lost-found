@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "LostItem": {
+      "title": "LostItem",
+      "description": "A lost item found on campus with zero personal information.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Name of the lost item (물품명)"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["전자기기", "충전기·케이블", "우산", "학용품", "기타"],
+          "description": "Category of the lost item (분류)"
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Location where the item was found (발견 장소)"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["보관중", "반환완료"],
+          "description": "Custody status of the lost item (상태)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the item was registered"
+        }
+      },
+      "required": ["name", "category", "location", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/lostItems/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/LostItem"
+      },
+      "description": "Lost items registered on the campus lost-and-found board, ordered by registration time."
+    }
+  }
+}

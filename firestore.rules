@@ -1,0 +1,65 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all paths unless explicitly permitted below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Blueprint for LostItem (zero PII, strict keys, bounds, enums)
+    function isValidLostItem(data) {
+      return data.keys().hasAll(['name', 'category', 'location', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'category', 'location', 'status', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.category is string && data.category in ['전자기기', '충전기·케이블', '우산', '학용품', '기타']
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 100
+        && data.status is string && data.status in ['보관중', '반환완료']
+        && data.createdAt is timestamp;
+    }
+
+    function isMarkReturnedAction() {
+      return existing().status == '보관중'
+        && incoming().status == '반환완료'
+        && incoming().name == existing().name
+        && incoming().category == existing().category
+        && incoming().location == existing().location
+        && incoming().createdAt == existing().createdAt;
+    }
+
+    // /lostItems/{itemId}: School lost-and-found items (no PII)
+    match /lostItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if 'limit' in request.query
+        && request.query.limit is int
+        && request.query.limit >= 1
+        && request.query.limit <= 100;
+
+      allow create: if isValidId(itemId)
+        && isValidLostItem(incoming())
+        && incoming().status == '보관중'
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(itemId)
+        && isValidLostItem(incoming())
+        && isMarkReturnedAction()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if false;
+    }
+  }
+}
